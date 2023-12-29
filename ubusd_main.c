@@ -17,6 +17,7 @@
 #include <syslog.h>
 
 #include <libubox/usock.h>
+#include <libubox/ulog.h>
 
 #include "ubusd.h"
 
@@ -240,7 +241,7 @@ static struct uloop_fd server_fd = {
 
 static int usage(const char *progname)
 {
-	fprintf(stderr, "Usage: %s [<options>]\n"
+	ULOG_ERR("Usage: %s [<options>]\n"
 		"Options: \n"
 		"  -A <path>:		Set the path to ACL files\n"
 		"  -s <socket>:		Set the unix domain socket to listen on\n"
@@ -326,7 +327,6 @@ int main(int argc, char **argv)
 		signal(SIGHUP, SIG_IGN);
 
 	ulog_open(ULOG_KMSG | ULOG_SYSLOG, LOG_DAEMON, "ubusd");
-	openlog("ubusd", LOG_PID, LOG_DAEMON);
 	uloop_init();
 
 	if (sighup_pipe[0] >= 0) {
@@ -362,9 +362,13 @@ int main(int argc, char **argv)
 	ubusd_acl_load();
 
 	uloop_run();
+
+	ULOG_ERR("ubus daemon finishes execution\n");
+
 	unlink(ubus_socket);
 
 out:
 	uloop_done();
+	ulog_close();
 	return ret;
 }
